@@ -5,7 +5,7 @@ class Book {
     public:
         string title, author, isbn, publisher, category;
         int edition, publishYear;
-        Book(string tit, string auth, string isb, string pub, string cat, int ed, int py) {
+        Book(string tit, string auth, string isb, string pub, string cat, int ed, int py) { 
             title = tit;
             author = auth;
             isbn = isb;
@@ -101,7 +101,117 @@ class Library {
         void fines();
         void report();
 };
+void Library:: addBook()
+{ // permission check 1
+  if(currUser == nullptr)
+{
+  cout<<"Please Login First.\n";
+  return;
+}
+  if(currUser->role !="faculty")
+{ //permission check 2
+  cout<<"Only faculty/admin can add books.\n";
+  return;
+}
+// reading ISBN  to detect copies
+string isbn;
+cout<<"Enter ISBN:";
+cin>>ws;
+getline(cin,isbn);
 
+// Checking whetehr this ISBN alredy exists
+bool exists=false;
+for(auto &b :books) 
+{
+  if(b.isbn == isbn) 
+      {
+        exists=true;
+        break;
+      }
+}
+// if it's a new book collecting details
+if(!exists){
+string title,author,publisher,category;
+int edition,year;
+
+cout<<"Title:";        getline(cin,title);
+cout<<"Author :";      getline(cin,author);
+cout<<"Publisher:";    getline(cin,publisher);
+cout<<"Category:" ;    getline(cin,category);
+cout<<"Edition:";      cin>>edition;
+cout<<"Publish Year:"; cin>>year;
+// checks whether edition & year is  valid
+if(cin.fail() || edition <=0 || year<=0)
+{
+   cin.clear();
+   cin.ignore(1000,'\n');
+   cout <<"Invlaid input . Book not added. \n";
+}
+
+books.push_back(Book(titll,author,publisher,category,edition,year));
+cout<<"New book added.\n";}
+else
+{
+  cout<<"Book alreday exists. Adding more copies. \n";
+}
+
+// no of copies adding
+int n;
+cout<<"How many copies to add? ";
+cin>>n;
+if (cin.fail() || n<=0) {
+   cin.claer();
+   cin.ignore(10000,'\n';
+   cout<<"Invalid number of copies.\n";
+   return;
+}
+// couting existing copies of this ISBN so copy IDs stay unique
+int existing=0;
+for(auto &c : copies) { 
+  if(c.isbn ==isbn) existing++;
+}
+
+for(int i=1;i<=n;i++) 
+{ 
+  string copyid=isbn + "-" +to_string(existing +i);
+  copies.push_back(BookCopy(copyId,isbn,"available"));
+}
+cout<<n<<"Copy/copies added.Total copies of thsi books:"<<existing +n<<"\n";
+
+void Library ::editBook()
+{ // permission check 1
+  if(currUser == nullptr)
+{
+  cout<<"Please Login First.\n";
+  return;
+}
+  if(currUser->role !="faculty")
+{ //permission check 2
+  cout<<"Only faculty/admin can add books.\n";
+  return;
+}
+  string isbn;
+    cout<<"Enter ISBN of the book to edit:";
+    cin>>ws;
+    getline(cin,isbn);
+
+    Book* book = nullptr;
+    for (auto &b : books) 
+        {
+            if(b.isbn ==isbn) 
+            { 
+                book=&b;
+                break;
+            }
+        }
+}
+
+
+     
+    
+
+  
+    
 
 int main() {
     cout << "Hello World!";
