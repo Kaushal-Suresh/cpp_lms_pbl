@@ -41,7 +41,6 @@ class User {
         virtual int loanDays() = 0;
         virtual ~User() {}
 };
-
 class Student: public User {
     public:
         Student(string uId, string nam, string pwd, bool val = true): User(uId, nam, pwd, "student", val) {}
@@ -62,6 +61,17 @@ class Faculty: public User {
             return 28;
         }
 };
+class Admin: public User {
+    public:
+        Admin(string uId, string nam, string pwd, bool val = true): User(uId, nam, pwd, "admin", val) {}
+        int maxBooks() {
+            return 0;
+        }
+        int loanDays() {
+            return 0;
+        }
+};
+
 
 class Transaction {
     public:
