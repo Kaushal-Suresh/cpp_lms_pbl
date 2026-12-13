@@ -204,6 +204,66 @@ void Library ::editBook()
                 break;
             }
         }
+    if (book == nullptr)
+    {
+        cout<<"No book found with ISBN"<<isbn<<".\n";
+        return;
+    }
+    // Show cuurent details 
+    cout<<"\n Current details:\n";
+    cout<<"Title:      "<<book->title <<"\n";
+    cout<<"Author:     "<<book->author <<"\n";
+    cout<<"Publisher:  "<<book->publisher<<"\n";
+    cout<<"Category: "<< book->category <<"\n";
+    cout<<"Edition : "<< book->edition <<"\n";
+    cout<<"Year : "<< book->publishYear<<"\n";
+    cout<<"\n Press Enter to keep a field unchange.\n\n"";
+         // 4. Read new values (empty input = keep old value)
+    string input;
+
+    cout << "New title: ";
+    getline(cin, input);
+    if (!input.empty()) book->title = input;
+
+    cout << "New author: ";
+    getline(cin, input);
+    if (!input.empty()) book->author = input;
+
+    cout << "New publisher: ";
+    getline(cin, input);
+    if (!input.empty()) book->publisher = input;
+
+    cout << "New category: ";
+    getline(cin, input);
+    if (!input.empty()) book->category = input;
+
+    cout << "New edition: ";
+    getline(cin, input);
+    if (!input.empty()) {
+        try {
+            int ed = stoi(input);
+            if (ed > 0) book->edition = ed;
+            else cout << "Edition must be positive. Kept old value.\n";
+        } catch (...) {
+            cout << "Invalid edition. Kept old value.\n";
+        }
+    }
+
+    cout << "New publish year: ";
+    getline(cin, input);
+    if (!input.empty()) {
+        try {
+            int yr = stoi(input);
+            if (yr > 0) book->publishYear = yr;
+            else cout << "Year must be positive. Kept old value.\n";
+        } catch (...) {
+            cout << "Invalid year. Kept old value.\n";
+        }
+    }
+
+    cout << "\nBook updated successfully.\n";
+}
+
 }
 
 
