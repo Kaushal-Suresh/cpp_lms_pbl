@@ -264,8 +264,6 @@ void Library ::editBook()
     cout << "\nBook updated successfully.\n";
 }
 
-}
-
 
      
     
