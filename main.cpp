@@ -101,7 +101,50 @@ class Library {
         void fines();
         void report();
 };
-// edit here
+
+// ===================== 1. RETURN BOOK =====================
+// Flow: ask copy ID -> find its open loan -> check permission ->
+//       record return date -> calculate fine -> mark copy available again.
+void Library::returnBook() {
+    if (!currUser) {
+        cout << "Please login first.\n";
+        return;
+    }
+
+    string copyId;
+    cout << "Enter copy ID to return: ";
+    cin >> copyId;
+
+    // Find the open (not yet returned) transaction for this copy
+    Transaction* t = findActiveTransaction(transactions, copyId);
+    if (!t) {
+        cout << "No active loan found for copy " << copyId << ".\n";
+        return;
+    }
+
+    // A normal user can only return their own books; staff can return any.
+    if (!isStaff(currUser) && t->userId != currUser->id) {
+        cout << "This copy is not issued to you.\n";
+        return;
+    }
+
+    time_t now = time(0);
+    t->returnDate = now;                         // record when it came back
+    t->fine = calcFine(t->dueDate, now);         // 0 if returned on time
+    t->paid = (t->fine == 0);                    // nothing to pay -> already "paid"
+
+    // Make the physical copy available for others again
+    BookCopy* c = findCopy(copies, copyId);
+    if (c) c->status = "available";
+
+    cout << "Book returned on " << fmtDate(now) << ".\n";
+    if (t->fine > 0)
+        cout << "Overdue by " << overdueDays(t->dueDate, now)
+             << " day(s). Fine: Rs. " << fixed << setprecision(2) << t->fine
+             << " (see 'Fines' to pay).\n";
+    else
+        cout << "Returned on time. No fine.\n";
+}
 
 int main() {
     cout << "Hello World!";
