@@ -263,6 +263,134 @@ void Library ::editBook()
 
     cout << "\nBook updated successfully.\n";
 }
+void Library::deleteBook() {
+    // 1. Permission check
+    if (currUser == nullptr) {
+        cout << "Please login first.\n";
+        return;
+    }
+    if (currUser->role != "faculty") {
+        cout << "Only faculty/admin can delete books.\n";
+        return;
+    }
+    // find book by ISBN
+    string isbn;
+    cout<<"Enter ISBN of the book to delete:";
+    cin>>ws;
+    getline(cin,isbn);
+    auto bookIt=books.end();
+    for(auto it=books.begin(); it 1=books.end(); ++it)
+        {
+            if (it->isbn==isbn)
+            {
+                bookIt=it;
+                break;
+            }
+        }
+    if(bookIt == books.end()) {
+        cout<<"No book found with ISBN"<<isbn<<".\n";
+        return;
+//blocking deletion if copies is issued
+        int totalCopies=0;
+        for(auto &c : copies) 
+            {
+                cout<<"Cannot delete: copy"<<c.cpyId
+                    <<" is currently issued >\n";
+                return;
+            }
+    }
+    //4. Cofirm
+    cout<<"Delete \" "<< bookIt->title<<"\" and its"
+        << totalCopies<<"copy/copies? (y/n):";
+    char ch;
+    cin>>ch;
+    if(ch !='y' && ch !='Y'){
+        cout<< "Deletion cancelled. \n";
+        return;
+    }
+    //to erase copies
+    copies.erase(remove_if(copies.begin(),copies.end(),[&](const BookCopy &c) { return c.isbn == isbn;}),copies.end());
+    
+    // remove the book itself
+    books.erase(bookIt);
+
+    cout<<"Book and its copies deleted successfully. \n";
+}
+static string toLower(string s)
+{
+    transform(s.begin(),s.end(),s.begin(),[](unsigned char c) { reutrn tolower(c); });
+    return s;
+}
+void Library::searchBook()
+{
+    if(curruser== nullptr)
+    {
+        cout<<"Please login first. \n";
+        return;
+    }
+    //search field
+    cout<<"Search by: \n";
+    cout<<" 1.Title \n2. Author \n3. ISBN \n4. Category\n";
+    cout<<"Choice:";
+    int choice;
+    cin>>choice;
+    if(cin.fail() || choice<1 || choice >4)
+    {
+        cin.clear();
+        cin.ignore(1000,'\n');
+        cout<<"Invalid Choice. \n";
+        return;
+    }
+    // read the keyword
+    string keyword;
+    cout<<"Enter Keyword:";
+    cin>>Ws;
+    getline(cin,keyword);
+    keyword=toLower(keyword);
+
+    if(keyword.empty())
+    {
+        cout<<"Keyword cannot be empty\n";
+        return;
+    }
+    // Scan all books
+    int found=0;
+     for (auto &b : books) {
+        string field;
+        switch (choice) {
+            case 1: field = b.title;    break;
+            case 2: field = b.author;   break;
+            case 3: field = b.isbn;     break;
+            case 4: field = b.category; break;
+        }
+
+        if (toLower(field).find(keyword) == string::npos)
+            continue;
+
+        // 5. Count total and available copies for this book
+        int total = 0, available = 0;
+        for (auto &c : copies) {
+            if (c.isbn == b.isbn) {
+                total++;
+                if (c.status == "available") available++;
+            }
+        }
+
+        // 6. Print the result
+        found++;
+        cout << "\n--- Result " << found << " ---\n";
+        cout << "Title:     " << b.title << "\n";
+        cout << "Author:    " << b.author << "\n";
+        cout << "ISBN:      " << b.isbn << "\n";
+        cout << "Publisher: " << b.publisher << "\n";
+        cout << "Category:  " << b.category << "\n";
+        cout << "Edition:   " << b.edition << "\n";
+        cout << "Year:      " << b.publishYear << "\n";
+        cout << "Copies:    " << available << " available / " << total << " total\n";
+    
+    
+}
+
 
 
      
