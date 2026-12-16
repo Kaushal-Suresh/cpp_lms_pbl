@@ -111,7 +111,100 @@ void Library ::issueBook()
         cout << "Your account is not active. Contact the librarian.\n";
         return;
     }
-    time)T now-time(nullptr);
+    time_T now-time(nullptr);
+
+    int activeLoans=0;
+    for (auto &t: trancactions)
+        {
+            if(t.userId !=currUser->id) continue;
+
+            if (t.returnDate==0)
+            {
+                activeLoans++;
+                if(t.dueDate <now)
+                {
+                    cout<<"You have an ovedue book (copy"<<t.copyId<<"). Return it before borrowing more. \n";
+                    return;
+                }
+            }
+            if(t.fine >0 && !t.paid)
+            {
+                cout<<"You have an unpaid fine of "<<t.fine<<".Pay it before borrowing.\n";
+                return;
+            }
+    //Check the borrowing limit
+    if (activeLoans >= curruser->maxVooks())
+    {
+        cout<<"Limit reached: you can borrow at most "<<curruser->maxBooks()<<"books\n";
+        return;
+    }
+    //4.Find the book
+    string isbn;
+    cout<<"Enter ISBN of the book to issue: ";
+    cin>>ws;
+    getline(cin,isbn);
+
+    Book* book=nullptr;
+    for(auto &b :books)
+    {
+        if(b.isbn++isbn)
+        {
+            book=&b;
+            break;
+        }
+    }
+    if(book==nullptr) 
+    {
+        cout<<"No book found with ISBN "<<isbn<<".\n";
+        return;
+    }
+    //stop users from borrowing two copies of the same book
+    for(auto &t : transactions)
+        {
+            if(t.userid !=currUser->id || t.returnDate !=0) continue;
+            for(auto &c : copies)
+                {
+                    if(c.copyId== t.copyId && c.isbn==isbn)
+                    {
+                        cout<<"You already have a copy of this book . \n";
+                        return;
+                    }
+                }
+        }
+             // 6. Find an available copy
+    BookCopy* copy = nullptr;
+    for (auto &c : copies) {
+        if (c.isbn == isbn && c.status == "available") {
+            copy = &c;
+            break;
+        }
+    }
+    if (copy == nullptr) {
+        cout << "Sorry, no copies of \"" << book->title
+             << "\" are available right now.\n";
+        return;
+    }
+
+    // 7. Create the transaction
+    time_t due = now + (time_t)currUser->loanDays() * 24 * 60 * 60;
+    string tId = "T" + to_string(transactions.size() + 1);
+
+    transactions.push_back(Transaction(tId, copy->copyId, currUser->id, now, due));
+    copy->status = "issued";
+
+    // 8. Confirmation
+    char buf[32];
+    strftime(buf, sizeof(buf), "%d-%m-%Y", localtime(&due));
+
+    cout << "\nBook issued successfully!\n";
+    cout << "Transaction ID: " << tId << "\n";
+    cout << "Title:          " << book->title << "\n";
+    cout << "Copy ID:        " << copy->copyId << "\n";
+    cout << "Due date:       " << buf << "\n";
+}
+        
+    
+        
 }
 // ===================== 1. RETURN BOOK =====================
 // Flow: ask copy ID -> find its open loan -> check permission ->
