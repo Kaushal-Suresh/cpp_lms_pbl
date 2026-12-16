@@ -101,7 +101,18 @@ class Library {
         void fines();
         void report();
 };
-
+void Library ::issueBook()
+{
+      if (currUser == nullptr) {
+        cout << "Please login first.\n";
+        return;
+    }
+    if (!currUser->valid) {
+        cout << "Your account is not active. Contact the librarian.\n";
+        return;
+    }
+    time)T now-time(nullptr);
+}
 // ===================== 1. RETURN BOOK =====================
 // Flow: ask copy ID -> find its open loan -> check permission ->
 //       record return date -> calculate fine -> mark copy available again.
