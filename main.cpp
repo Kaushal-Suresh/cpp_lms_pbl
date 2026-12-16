@@ -157,6 +157,163 @@ void Library::returnBook() {
         cout << "Returned on time. No fine.\n";
 }
 
+// ===================== 2. RENEW BOOK =====================
+// Rules: only your own loan, only if not overdue, only ONCE,
+//        and not if you have unpaid fines. Renewal adds one more loan period.
+void Library::renewBook() {
+    if (!currUser) {
+        cout << "Please login first.\n";
+        return;
+    }
+
+    string copyId;
+    cout << "Enter copy ID to renew: ";
+    cin >> copyId;
+
+    Transaction* t = findActiveTransaction(transactions, copyId);
+    if (!t || t->userId != currUser->id) {
+        cout << "You have no active loan for copy " << copyId << ".\n";
+        return;
+    }
+
+    time_t now = time(0);
+
+    // Rule 1: overdue books can't be renewed
+    if (now > t->dueDate) {
+        cout << "Cannot renew: book is overdue. Please return it and pay the fine.\n";
+        return;
+    }
+
+    // Rule 2: block renewal if the user has unpaid fines from earlier returns
+    for (auto& x : transactions) {
+        if (x.userId == currUser->id && x.returnDate != 0 && x.fine > 0 && !x.paid) {
+            cout << "Cannot renew: you have unpaid fines. Clear them first.\n";
+            return;
+        }
+    }
+
+    // Rule 3: only one renewal. If the current loan is already longer than
+    // a normal loan period, it has been renewed before.
+    long long loanSeconds = (long long)currUser->loanDays() * SECONDS_PER_DAY;
+    if ((long long)(t->dueDate - t->issueDate) > loanSeconds) {
+        cout << "Cannot renew: this book was already renewed once.\n";
+        return;
+    }
+
+    // All checks passed -> extend due date by one loan period
+    t->dueDate += (time_t)loanSeconds;
+    cout << "Renewed successfully. New due date: " << fmtDate(t->dueDate) << ".\n";
+}
+
+// ===================== 3. FINES =====================
+// Shows the logged-in user's fines and lets them pay the settled ones.
+//  - Returned books with unpaid fine  -> can be paid now
+//  - Books still borrowed but overdue -> fine is still growing, shown as "accruing"
+void Library::fines() {
+    if (!currUser) {
+        cout << "Please login first.\n";
+        return;
+    }
+
+    time_t now = time(0);
+    double payable = 0, accruing = 0;
+
+    cout << "\n--- Fines for " << currUser->name << " ---\n";
+    for (auto& t : transactions) {
+        if (t.userId != currUser->id) continue;
+
+        if (t.returnDate != 0 && t.fine > 0 && !t.paid) {
+            // Book is back, fine is fixed and waiting to be paid
+            cout << "Copy " << t.copyId << " | returned " << fmtDate(t.returnDate)
+                 << " | fine Rs. " << fixed << setprecision(2) << t.fine << " (unpaid)\n";
+            payable += t.fine;
+        } else if (t.returnDate == 0 && now > t.dueDate) {
+            // Still borrowed and late: fine so far (not final)
+            double f = calcFine(t.dueDate, now);
+            cout << "Copy " << t.copyId << " | due " << fmtDate(t.dueDate)
+                 << " | accruing Rs. " << fixed << setprecision(2) << f
+                 << " (return the book to settle)\n";
+            accruing += f;
+        }
+    }
+
+    if (payable == 0 && accruing == 0) {
+        cout << "You have no fines.\n";
+        return;
+    }
+    cout << "Payable now: Rs. " << payable << " | Accruing: Rs. " << accruing << "\n";
+
+    if (payable > 0) {
+        char ch;
+        cout << "Pay Rs. " << payable << " now? (y/n): ";
+        cin >> ch;
+        if (ch == 'y' || ch == 'Y') {
+            for (auto& t : transactions)
+                if (t.userId == currUser->id && t.returnDate != 0 && t.fine > 0 && !t.paid)
+                    t.paid = true;
+            cout << "Payment received. Thank you!\n";
+        }
+    }
+}
+
+// ===================== 4. REPORT =====================
+// Staff-only summary: inventory, loans, overdue list, fines, category breakdown.
+void Library::report() {
+    if (!isStaff(currUser)) {
+        cout << "Access denied: only staff can view reports.\n";
+        return;
+    }
+
+    time_t now = time(0);
+
+    // ---- Inventory ----
+    int available = 0, issued = 0;
+    for (auto& c : copies) (c.status == "available") ? available++ : issued++;
+
+    cout << "\n========== LIBRARY REPORT (" << fmtDate(now) << ") ==========\n";
+    cout << "Titles: " << books.size() << " | Copies: " << copies.size()
+         << " | Available: " << available << " | Issued: " << issued << "\n";
+
+    // ---- Loans, overdue list, fines ----
+    int activeLoans = 0, overdue = 0;
+    double collected = 0, pending = 0, accruing = 0;
+
+    cout << "\nOverdue books:\n";
+    for (auto& t : transactions) {
+        if (t.returnDate == 0) {                       // still borrowed
+            activeLoans++;
+            if (now > t.dueDate) {
+                overdue++;
+                double f = calcFine(t.dueDate, now);
+                accruing += f;
+                cout << "  Copy " << t.copyId << " | user " << t.userId
+                     << " | due " << fmtDate(t.dueDate) << " | "
+                     << overdueDays(t.dueDate, now) << " day(s) late | Rs. "
+                     << fixed << setprecision(2) << f << "\n";
+            }
+        } else if (t.fine > 0) {                       // returned late
+            (t.paid ? collected : pending) += t.fine;
+        }
+    }
+    if (overdue == 0) cout << "  None\n";
+
+    cout << "\nActive loans: " << activeLoans << " | Overdue: " << overdue << "\n";
+    cout << "Fines collected: Rs. " << fixed << setprecision(2) << collected
+         << " | Pending: Rs. " << pending
+         << " | Accruing on overdue: Rs. " << accruing << "\n";
+
+    // ---- Number of copies per category ----
+    // Look up each copy's book by ISBN to find its category
+    map<string, int> byCategory;
+    for (auto& c : copies)
+        for (auto& b : books)
+            if (b.isbn == c.isbn) { byCategory[b.category]++; break; }
+
+    cout << "\nCopies by category:\n";
+    for (auto& kv : byCategory) cout << "  " << kv.first << ": " << kv.second << "\n";
+    cout << "=========================================\n";
+}
+
 int main() {
     cout << "Hello World!";
     return 0;
